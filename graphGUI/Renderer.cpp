@@ -31,6 +31,18 @@ void Renderer::Draw(HWND hwnd, const Layout& m_layout, CoordinateSystem& m_coord
 	ResetPen();
 }
 
+void Renderer::DrawGraphic(HWND hwnd, const Layout& m_layout, CoordinateSystem& m_coord) {
+	RECT rc;
+	GetClientRect(hwnd, &rc);
+	RECT plot = m_layout.GetPlotRect();
+	m_coord.SetViewport(plot);
+	DrawGraphInterface(plot);
+	DrawGrid(plot);
+	DrawAxes(rc, plot);
+	m_graph.Draw(*this, plot);
+	ResetPen();
+}
+
 void Renderer::DrawGoldenSection(std::vector<Iteration>& hist) {
 	int Color = 150;
     int count = 0;
@@ -152,6 +164,11 @@ void Renderer::DrawInterface(RECT plot, RECT control, RECT status) {
 
     DrawFrame(status);
     SetBrush(RGB(255, 255, 255));
+}
+
+void Renderer::DrawGraphInterface(RECT plot) {
+
+    DrawFrame(plot);
 }
 
 void Renderer::DrawFrame(const RECT& rect) {

@@ -25,9 +25,7 @@ private:
 	bool m_drag = false;
 	POINT m_lastMousePos;
 
-
     HWND m_hwnd{};
-
 
     Layout m_layout;
 

@@ -112,6 +112,7 @@ LRESULT Window::HandleMessage(UINT msg, WPARAM wParam, LPARAM lParam)
 		HDC hdc = BeginPaint(m_hwnd, &ps);
 
 		Renderer renderer(hdc, m_coord);
+
 		renderer.Draw(m_hwnd, m_layout, m_coord);
 
 		EndPaint(m_hwnd, &ps);
@@ -185,6 +186,7 @@ LRESULT Window::HandleMessage(UINT msg, WPARAM wParam, LPARAM lParam)
 			m_coord.Move(dx, dy);
 			m_lastMousePos = currentMousePos;
 			InvalidateRect(m_hwnd, nullptr, TRUE);
+
 		}
 		return 0;
 	}

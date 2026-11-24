@@ -27,11 +27,11 @@ void CoordinateSystem::Zoom(double factor)
 {
 	m_scale *= factor;
 
-    if (m_scale < 5)
-        m_scale = 5;
+    if (m_scale < 2)
+        m_scale = 2;
 
-    if (m_scale > 500)
-        m_scale = 500;
+    if (m_scale > 100)
+        m_scale = 100;
 }
 
 void CoordinateSystem::Move(int dxPixels, int dyPixels)

@@ -24,6 +24,18 @@ public:
 
     PointD ScreenToWorld(int x, int y) const;
 
+	RECT GetWorldRect() const
+	{
+		PointD topLeft = ScreenToWorld(0, 0);
+		PointD bottomRight = ScreenToWorld(m_width, m_height);
+		RECT worldRect;
+		worldRect.left = static_cast<LONG>(topLeft.x);
+		worldRect.top = static_cast<LONG>(topLeft.y);
+		worldRect.right = static_cast<LONG>(bottomRight.x);
+		worldRect.bottom = static_cast<LONG>(bottomRight.y);
+		return worldRect;
+	}
+
 private:
 
     double m_scale = 40.0;
