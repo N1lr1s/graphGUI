@@ -6,7 +6,6 @@
 #include "Layout.h"
 #include "Controls.h"
 #include "Renderer.h"
-#include "BackBuffer.h"
 
 
 class Window
@@ -33,8 +32,6 @@ private:
     Controls m_controls;
 
 	CoordinateSystem m_coord;
-
-	BackBuffer m_backBuffer;
 
 
     static LRESULT CALLBACK WindowProc(

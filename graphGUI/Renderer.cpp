@@ -68,10 +68,9 @@ void Renderer::DrawGoldenSection(std::vector<Iteration>& hist) {
 void Renderer::DrawAxes(RECT rc, RECT plot)
 {
 	SetPen(RGB(0, 0, 0), 2);
-    POINT left = m_coord.WorldToScreen(-100, 0);
-    POINT right = m_coord.WorldToScreen(100, 0);
-    POINT top = m_coord.WorldToScreen(0, -100);
-    POINT bot = m_coord.WorldToScreen(0, 100);
+
+	POINT center = m_coord.WorldToScreen(0, 0);
+
 
 	BeginClip(plot);
 
@@ -88,11 +87,11 @@ void Renderer::DrawAxes(RECT rc, RECT plot)
     MoveToEx(m_hdc, 10, bot.y, nullptr);
     LineTo(m_hdc, 570, bot.y);
     */
-    MoveToEx(m_hdc, left.x, left.y, nullptr);
-    LineTo(m_hdc, right.x, right.y);
-    
-    MoveToEx(m_hdc, top.x, top.y, nullptr);
-    LineTo(m_hdc, bot.x, bot.y);
+    MoveToEx(m_hdc, plot.left, center.y, nullptr);
+    LineTo(m_hdc, plot.right, center.y);
+
+    MoveToEx(m_hdc, center.x, plot.bottom, nullptr);
+    LineTo(m_hdc, center.x, plot.top);
     /*
 	for (int i = -10; i <= 10; i += 1)
 	{
@@ -130,10 +129,32 @@ void Renderer::DrawLine(double x1, double y1, double x2, double y2) {
 
 void Renderer::DrawGrid(RECT plot)
 {
-	int coeff = m_coord.GetScale() / 40;
-
-	double step = 1;
-	double bigStep = 5;
+	int scale = m_coord.GetScale() / 5;
+	double scaleCoef = 1.0;
+	for (int i = 0; scaleCoef <= scale; ++i) {
+		scaleCoef *= 2.0;
+	}
+    double step = 8 / scaleCoef;
+    double bigStep = 40 / scaleCoef;
+    
+    /*
+    if (scale <= 5) {
+        step = 8;
+        bigStep = 40;
+    }
+    else if (scale <= 10) {
+        step = 4;
+        bigStep = 20;
+    }
+    else if (scale <= 20) {
+        step = 2;
+        bigStep = 10;
+    }
+    else {
+        step = 1;
+        bigStep = 5;
+    }
+    */
 
 	int left = m_coord.ScreenToWorld(plot.left, plot.top).x - 1;
 	int right = m_coord.ScreenToWorld(plot.right, plot.bottom).x + 1;
@@ -143,27 +164,108 @@ void Renderer::DrawGrid(RECT plot)
 
     BeginClip(plot);
     SetPen(RGB(200, 200, 200), 1);
-    for (double x = left; x <= right; x += step)
+    for (double x = 0; x <= right; x += step)
     {
         POINT p1 = m_coord.WorldToScreen(x, bottom);
         POINT p2 = m_coord.WorldToScreen(x, top);
 
         MoveToEx(m_hdc, p1.x, p1.y, nullptr);
-        if (std::fmod(x, bigStep) == 0) SetPen(RGB(150, 150, 150), 2);
+        if (std::fmod(x, bigStep) == 0) {
+            SetPen(RGB(150, 150, 150), 2);
+            if (std::fabs(std::fmod(x, bigStep)) < 1e-9)
+            {
+                POINT textPos = m_coord.WorldToScreen(x, 0);
+
+                std::wstring text = std::to_wstring(x);
+
+                // убираем лишние нули
+                text.erase(text.find_last_not_of(L'0') + 1);
+                if (text.back() == L'.')
+                    text.pop_back();
+
+                TextOutW(m_hdc, textPos.x + 3, textPos.y + 3, text.c_str(), (int)text.length());
+            }
+        }
         LineTo(m_hdc, p2.x, p2.y);
-		SetPen(RGB(200, 200, 200), 1);
+        SetPen(RGB(200, 200, 200), 1);
     }
 
-    for (double y = bottom; y <= top; y += step)
+    for (double x = 0; x >= left; x -= step)
+    {
+        POINT p1 = m_coord.WorldToScreen(x, bottom);
+        POINT p2 = m_coord.WorldToScreen(x, top);
+
+        MoveToEx(m_hdc, p1.x, p1.y, nullptr);
+        if (std::fmod(x, bigStep) == 0) {
+            SetPen(RGB(150, 150, 150), 2);
+            if ((std::fabs(std::fmod(x, bigStep)) < 1e-9) && (x != 0))
+            {
+                POINT textPos = m_coord.WorldToScreen(x, 0);
+
+                std::wstring text = std::to_wstring(x);
+
+                // убираем лишние нули
+                text.erase(text.find_last_not_of(L'0') + 1);
+                if (text.back() == L'.')
+                    text.pop_back();
+
+                TextOutW(m_hdc, textPos.x + 3, textPos.y + 3, text.c_str(), (int)text.length());
+            }
+        }
+        LineTo(m_hdc, p2.x, p2.y);
+        SetPen(RGB(200, 200, 200), 1);
+    }
+
+    for (double y = 0; y <= top; y += step)
     {
         POINT p1 = m_coord.WorldToScreen(left, y);
         POINT p2 = m_coord.WorldToScreen(right, y);
 
         MoveToEx(m_hdc, p1.x, p1.y, nullptr);
-        if (std::fmod(y, bigStep) == 0) SetPen(RGB(150, 150, 150), 2);
+        if (std::fmod(y, bigStep) == 0) {
+            SetPen(RGB(150, 150, 150), 2);
+            if ((std::fabs(std::fmod(y, bigStep)) < 1e-9) && (y != 0))
+            {
+                POINT textPos = m_coord.WorldToScreen(0, y);
+
+                std::wstring text = std::to_wstring(y);
+
+                text.erase(text.find_last_not_of(L'0') + 1);
+                if (text.back() == L'.')
+                    text.pop_back();
+
+                TextOutW(m_hdc, textPos.x + 5, textPos.y - 15, text.c_str(), (int)text.length());
+            }
+        }
         LineTo(m_hdc, p2.x, p2.y);
         SetPen(RGB(200, 200, 200), 1);
     }
+
+    for (double y = 0; y >= bottom; y -= step)
+    {
+        POINT p1 = m_coord.WorldToScreen(left, y);
+        POINT p2 = m_coord.WorldToScreen(right, y);
+
+        MoveToEx(m_hdc, p1.x, p1.y, nullptr);
+        if (std::fmod(y, bigStep) == 0) {
+            SetPen(RGB(150, 150, 150), 2);
+            if ((std::fabs(std::fmod(y, bigStep)) < 1e-9) && (y != 0))
+            {
+                POINT textPos = m_coord.WorldToScreen(0, y);
+
+                std::wstring text = std::to_wstring(y);
+
+                text.erase(text.find_last_not_of(L'0') + 1);
+                if (text.back() == L'.')
+                    text.pop_back();
+
+                TextOutW(m_hdc, textPos.x + 5, textPos.y - 15, text.c_str(), (int)text.length());
+            }
+        }
+        LineTo(m_hdc, p2.x, p2.y);
+        SetPen(RGB(200, 200, 200), 1);
+    }
+
     SetPen(RGB(0, 0, 0), 1);
     EndClip();
 }
