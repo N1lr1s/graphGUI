@@ -9,17 +9,27 @@ std::vector<Iteration> GoldenSection::Run(
 
     std::vector<Iteration> history;
     int index = 0;
+	bool side = false;
 
     while (fabs(b - a) > eps)
     {
+        double c = a + 0.382 * (b - a);
+
+        if (function.Parabola(a) * function.Parabola(c) < 0) {
+			side = false;
+        }
+        else {
+			side = true;
+        }
+
         history.push_back(
             {
                 index++,
                 a,
                 b,
+                c,
+                side
             });
-        
-        double c = a + 0.382 * (b - a);
 
         if (function.Parabola(a) * function.Parabola(c) < 0) {
             b = c;
@@ -28,13 +38,6 @@ std::vector<Iteration> GoldenSection::Run(
             a = c;
         }
     }
-
-    history.push_back(
-        {
-            index,
-            a,
-            b,
-        });
 
     return history;
 }

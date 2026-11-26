@@ -89,7 +89,7 @@ LRESULT Window::HandleMessage(UINT msg, WPARAM wParam, LPARAM lParam)
 	case WM_GETMINMAXINFO: {
 		LPMINMAXINFO lpMMI = (LPMINMAXINFO)lParam;
 		lpMMI->ptMinTrackSize.x = 400;
-		lpMMI->ptMinTrackSize.y = 310;
+		lpMMI->ptMinTrackSize.y = 490;
 		break;
 	}
 	case WM_CREATE:

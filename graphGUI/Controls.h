@@ -15,14 +15,25 @@ public:
 
     double GetA() const;
     double GetB() const;
+    double GetEpsilon() const;
+
+    void SetIdleState();
+    void SetRunningState();
 
 private:
 
+    HWND m_groupParameters{};
+
     HWND m_labelA{};
     HWND m_labelB{};
+    HWND m_labelEps{};
 
     HWND m_editA{};
     HWND m_editB{};
+    HWND m_editEps{};
 
     HWND m_buttonRun{};
+    HWND m_buttonNext{};
+    HWND m_buttonSkip{};
+    HWND m_buttonCancel{};
 };
