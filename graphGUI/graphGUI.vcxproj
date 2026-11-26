@@ -141,6 +141,7 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="BackBuffer.cpp" />
     <ClCompile Include="Controls.cpp" />
     <ClCompile Include="CoordinateSystem.cpp" />
     <ClCompile Include="Function.cpp" />
@@ -152,6 +153,7 @@
     <ClCompile Include="Window.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="BackBuffer.h" />
     <ClInclude Include="ControlIDs.h" />
     <ClInclude Include="Controls.h" />
     <ClInclude Include="CoordinateSystem.h" />

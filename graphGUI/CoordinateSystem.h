@@ -17,7 +17,6 @@ public:
 	void SetOrigins(const RECT& rect);
 
     void Zoom(double factor);
-
 	void Move(int dxPixels, int dyPixels);
 
     POINT WorldToScreen(double x, double y) const;
@@ -26,8 +25,8 @@ public:
 
 	RECT GetWorldRect() const
 	{
-		PointD topLeft = ScreenToWorld(0, 0);
-		PointD bottomRight = ScreenToWorld(m_width, m_height);
+		PointD topLeft = ScreenToWorld(20, 20);
+		PointD bottomRight = ScreenToWorld(m_width + 20, m_height + 20);
 		RECT worldRect;
 		worldRect.left = static_cast<LONG>(topLeft.x);
 		worldRect.top = static_cast<LONG>(topLeft.y);
@@ -35,6 +34,7 @@ public:
 		worldRect.bottom = static_cast<LONG>(bottomRight.y);
 		return worldRect;
 	}
+	int GetScale() const { return static_cast<int>(m_scale); }
 
 private:
 

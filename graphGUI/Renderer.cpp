@@ -130,27 +130,39 @@ void Renderer::DrawLine(double x1, double y1, double x2, double y2) {
 
 void Renderer::DrawGrid(RECT plot)
 {
+	int coeff = m_coord.GetScale() / 40;
+
+	double step = 1;
+	double bigStep = 5;
+
+	int left = m_coord.ScreenToWorld(plot.left, plot.top).x - 1;
+	int right = m_coord.ScreenToWorld(plot.right, plot.bottom).x + 1;
+    int top = m_coord.ScreenToWorld(plot.left, plot.top).y + 1;
+	int bottom = m_coord.ScreenToWorld(plot.right, plot.bottom).y - 1;
+
+
     BeginClip(plot);
-
     SetPen(RGB(200, 200, 200), 1);
-
-
-    for (double x = -20; x <= 20; x += 1)
+    for (double x = left; x <= right; x += step)
     {
-        POINT p1 = m_coord.WorldToScreen(x, -20);
-        POINT p2 = m_coord.WorldToScreen(x, 20);
+        POINT p1 = m_coord.WorldToScreen(x, bottom);
+        POINT p2 = m_coord.WorldToScreen(x, top);
 
         MoveToEx(m_hdc, p1.x, p1.y, nullptr);
+        if (std::fmod(x, bigStep) == 0) SetPen(RGB(150, 150, 150), 2);
         LineTo(m_hdc, p2.x, p2.y);
+		SetPen(RGB(200, 200, 200), 1);
     }
 
-    for (double y = -20; y <= 20; y += 1)
+    for (double y = bottom; y <= top; y += step)
     {
-        POINT p1 = m_coord.WorldToScreen(-20, y);
-        POINT p2 = m_coord.WorldToScreen(20, y);
+        POINT p1 = m_coord.WorldToScreen(left, y);
+        POINT p2 = m_coord.WorldToScreen(right, y);
 
         MoveToEx(m_hdc, p1.x, p1.y, nullptr);
+        if (std::fmod(y, bigStep) == 0) SetPen(RGB(150, 150, 150), 2);
         LineTo(m_hdc, p2.x, p2.y);
+        SetPen(RGB(200, 200, 200), 1);
     }
     SetPen(RGB(0, 0, 0), 1);
     EndClip();

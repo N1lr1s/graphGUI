@@ -111,9 +111,13 @@ LRESULT Window::HandleMessage(UINT msg, WPARAM wParam, LPARAM lParam)
 
 		HDC hdc = BeginPaint(m_hwnd, &ps);
 
-		Renderer renderer(hdc, m_coord);
+		m_backBuffer.Clear(RGB(255, 255, 255));
+
+		Renderer renderer(m_backBuffer.GetDC(), m_coord);
 
 		renderer.Draw(m_hwnd, m_layout, m_coord);
+
+		m_backBuffer.Present(hdc);
 
 		EndPaint(m_hwnd, &ps);
 
@@ -127,6 +131,7 @@ LRESULT Window::HandleMessage(UINT msg, WPARAM wParam, LPARAM lParam)
 		m_coord.SetOrigins(m_layout.GetGraphRect());
 
 		m_controls.Resize(m_layout.GetControlRect());
+		m_backBuffer.Resize(hdc, m_layout.GetGraphRect().right, m_layout.GetGraphRect().bottom);
 		InvalidateRect(m_hwnd, nullptr, TRUE);
 
 		return 0;
