@@ -7,7 +7,7 @@ Renderer::Renderer(HDC hdc, CoordinateSystem& coord)
 {
 }
 
-void Renderer::Draw(HWND hwnd, const Layout& m_layout, CoordinateSystem& m_coord)
+void Renderer::Draw(HWND hwnd, const Layout& m_layout, CoordinateSystem& m_coord, double a, double b, double e, int& iteration, bool& painted)
 {
     RECT rc;
     GetClientRect(hwnd, &rc);
@@ -24,45 +24,185 @@ void Renderer::Draw(HWND hwnd, const Layout& m_layout, CoordinateSystem& m_coord
     DrawAxes(rc, plot);
     m_graph.Draw(*this, plot);
 
-    std::vector<Iteration> hist = m_goldenSection.Run(m_graph.m_function, 0.0, 3.0, 0.01);
-//    if (!isPainted) DrawGoldenSection(hist);
+    std::vector<Iteration> hist = m_goldenSection.Run(m_graph.m_function, a, b, e);
+    if (hist.size() < iteration) {
+        painted = true;
+        iteration = 0;
+        InvalidateRect(hwnd, nullptr, TRUE);
+    }
+    DrawGoldenSection(hist, iteration, painted, plot, status);
 
     DrawText(rc);
 	ResetPen();
 }
 
-void Renderer::DrawGraphic(HWND hwnd, const Layout& m_layout, CoordinateSystem& m_coord) {
-	RECT rc;
-	GetClientRect(hwnd, &rc);
-	RECT plot = m_layout.GetPlotRect();
-	m_coord.SetViewport(plot);
-	DrawGraphInterface(plot);
-	DrawGrid(plot);
-	DrawAxes(rc, plot);
-	m_graph.Draw(*this, plot);
-	ResetPen();
+
+void Renderer::DrawGoldenSection(std::vector<Iteration>& hist, int iteration, bool painted, RECT plot, RECT status) {
+    
+    if (painted) {
+        const Iteration& iter = hist.back();
+        double x = 0.5 * (iter.b + iter.a);
+        POINT p1 = m_coord.WorldToScreen(x, 0);
+
+        int krSize = 8;
+
+        BeginClip(plot);
+        SetPen(RGB(0, 255, 0), 3);
+        MoveToEx(m_hdc, p1.x - krSize, p1.y - krSize, nullptr);
+        LineTo(m_hdc, p1.x + krSize, p1.y + krSize);
+        MoveToEx(m_hdc, p1.x - krSize, p1.y + krSize, nullptr);
+        LineTo(m_hdc, p1.x + krSize, p1.y - krSize);
+
+        EndClip();
+
+        DrawStatus(iter, status, true);
+    }
+    else {
+        if (iteration != 0) {
+        int Color = 255;
+        const Iteration& iter = hist[iteration - 1];
+        POINT pa1 = m_coord.WorldToScreen(iter.a, -10);
+        POINT pb1 = m_coord.WorldToScreen(iter.b, -10);
+        POINT pc1 = m_coord.WorldToScreen(iter.c, -10);
+        POINT pa2 = m_coord.WorldToScreen(iter.a, 10);
+        POINT pb2 = m_coord.WorldToScreen(iter.b, 10);
+        POINT pc2 = m_coord.WorldToScreen(iter.c, 10);
+
+        BeginClip(plot);
+        SetTextColor(m_hdc, RGB(0, 0, 255));
+
+        SetPen(RGB(0, 0, Color), 2);
+        MoveToEx(m_hdc, pa1.x, pa1.y, nullptr);
+        LineTo(m_hdc, pa2.x, pa2.y);
+
+        PrintCords(iter.a, true);
+
+        SetPen(RGB(0, 0, Color), 2);
+        MoveToEx(m_hdc, pb1.x, pb1.y, nullptr);
+        LineTo(m_hdc, pb2.x, pb2.y);
+
+        PrintCords(iter.b, false);
+
+        SetTextColor(m_hdc, RGB(0, 255, 0));
+
+        SetPen(RGB(0, Color, 0), 2);
+        MoveToEx(m_hdc, pc1.x, pc1.y, nullptr);
+        LineTo(m_hdc, pc2.x, pc2.y);
+
+        PrintCords(iter.c, false);
+
+        SetTextColor(m_hdc, RGB(0, 0, 0));
+
+        EndClip();
+
+        DrawStatus(iter, status, false);
+        }
+    }
 }
 
-void Renderer::DrawGoldenSection(std::vector<Iteration>& hist) {
-	int Color = 150;
-    int count = 0;
-	while (!hist.empty() && count < 6) {
-		const Iteration& iter = hist.front();
-		hist.erase(hist.begin());
-		POINT p11 = m_coord.WorldToScreen(iter.a, -1);
-		POINT p21 = m_coord.WorldToScreen(iter.b, -1);
-        POINT p12 = m_coord.WorldToScreen(iter.a, 1);
-        POINT p22 = m_coord.WorldToScreen(iter.b, 1);
-        SetPen(RGB(Color, 0, 0), 2);
-		MoveToEx(m_hdc, p11.x, p11.y, nullptr);
-		LineTo(m_hdc, p12.x, p12.y);
-        SetPen(RGB(0, 0, Color), 2);
-        MoveToEx(m_hdc, p21.x, p21.y, nullptr);
-        LineTo(m_hdc, p22.x, p22.y);
-		Color += 20;
-        count++;
-	}
-    isPainted = true;
+void Renderer::DrawStatus(const Iteration& it, const RECT& status, bool paint)
+{
+    if (paint) {
+        BeginClip(status);
+
+        SetBkMode(m_hdc, TRANSPARENT);
+        SetTextColor(m_hdc, RGB(0, 0, 0));
+
+        int x = status.left + 10;
+        int y = status.top + 10;
+        const int lineHeight = 22;
+
+        std::wstringstream ss;
+
+        auto PrintLine = [&](const wchar_t* name, double value)
+            {
+                ss.str(L"");
+                ss.clear();
+
+                ss << name << L" = "
+                    << std::fixed
+                    << std::setprecision(6)
+                    << value;
+
+                std::wstring text = ss.str();
+                text.erase(text.find_last_not_of(L'0') + 1);
+                if (text.back() == L'.') text.pop_back();
+
+                TextOutW(
+                    m_hdc,
+                    x,
+                    y,
+                    text.c_str(),
+                    text.length());
+
+                y += lineHeight;
+            };
+        double kr = 0.5 * (it.a + it.b);
+        PrintLine(L"X", kr);
+        PrintLine(L"f(X)", m_graph.m_function.Parabola(it.a));
+        PrintLine(L"Итерация", it.index);
+
+        EndClip();
+    }
+    else {
+        BeginClip(status);
+
+        SetBkMode(m_hdc, TRANSPARENT);
+        SetTextColor(m_hdc, RGB(0, 0, 0));
+
+        int x = status.left + 10;
+        int y = status.top + 10;
+        const int lineHeight = 22;
+
+        std::wstringstream ss;
+
+        auto PrintLine = [&](const wchar_t* name, double value)
+            {
+                ss.str(L"");
+                ss.clear();
+
+                ss << name << L" = "
+                    << std::fixed
+                    << std::setprecision(6)
+                    << value;
+
+                std::wstring text = ss.str();
+                text.erase(text.find_last_not_of(L'0') + 1);
+                if (text.back() == L'.') text.pop_back();
+
+                TextOutW(
+                    m_hdc,
+                    x,
+                    y,
+                    text.c_str(),
+                    text.length());
+
+                y += lineHeight;
+            };
+
+        PrintLine(L"a", it.a);
+        PrintLine(L"b", it.b);
+        PrintLine(L"f(a)", m_graph.m_function.Parabola(it.a));
+        PrintLine(L"f(b)", m_graph.m_function.Parabola(it.b));
+        PrintLine(L"Итерация", it.index);
+
+        EndClip();
+    }
+}
+
+void Renderer::PrintCords(double a, bool left) {
+    POINT textPos = m_coord.WorldToScreen(a, 0);
+
+    std::wstring text = std::to_wstring(a);
+
+    text.erase(text.find_last_not_of(L'0') + 1);
+    if (text.back() == L'.')
+        text.pop_back();
+    int shift;
+    if (left) shift = -1 * ((int)text.length() * 8);
+    else shift = 3;
+
+    TextOutW(m_hdc, textPos.x + shift, textPos.y - 18, text.c_str(), (int)text.length());
 }
 
 void Renderer::DrawAxes(RECT rc, RECT plot)
@@ -71,44 +211,14 @@ void Renderer::DrawAxes(RECT rc, RECT plot)
 
 	POINT center = m_coord.WorldToScreen(0, 0);
 
-
 	BeginClip(plot);
 
-/*
-    MoveToEx(m_hdc, left.x, 10, nullptr);
-    LineTo(m_hdc, left.x, 570);
-
-    MoveToEx(m_hdc, right.x, 10, nullptr);
-    LineTo(m_hdc, right.x, 570);
-
-    MoveToEx(m_hdc, 10, top.y, nullptr);
-    LineTo(m_hdc, 570, top.y);
-
-    MoveToEx(m_hdc, 10, bot.y, nullptr);
-    LineTo(m_hdc, 570, bot.y);
-    */
     MoveToEx(m_hdc, plot.left, center.y, nullptr);
     LineTo(m_hdc, plot.right, center.y);
 
     MoveToEx(m_hdc, center.x, plot.bottom, nullptr);
     LineTo(m_hdc, center.x, plot.top);
-    /*
-	for (int i = -10; i <= 10; i += 1)
-	{
-		POINT p1 = m_coord.WorldToScreen(i, -0.1);
-		POINT p2 = m_coord.WorldToScreen(i, 0.1);
-		MoveToEx(m_hdc, p1.x, p1.y, nullptr);
-		LineTo(m_hdc, p2.x, p2.y);
-	}
 
-    for (int j = -10; j <= 10.0; j += 1)
-    {
-        POINT t1 = m_coord.WorldToScreen(-0.1, j);
-        POINT t2 = m_coord.WorldToScreen(0.1, j);
-        MoveToEx(m_hdc, t1.x, t1.y, nullptr);
-        LineTo(m_hdc, t2.x, t2.y);
-    }
-    */
     SetPen(RGB(0, 0, 0), 1);
 	EndClip();
 }
@@ -136,25 +246,6 @@ void Renderer::DrawGrid(RECT plot)
 	}
     double step = 8 / scaleCoef;
     double bigStep = 40 / scaleCoef;
-    
-    /*
-    if (scale <= 5) {
-        step = 8;
-        bigStep = 40;
-    }
-    else if (scale <= 10) {
-        step = 4;
-        bigStep = 20;
-    }
-    else if (scale <= 20) {
-        step = 2;
-        bigStep = 10;
-    }
-    else {
-        step = 1;
-        bigStep = 5;
-    }
-    */
 
 	int left = m_coord.ScreenToWorld(plot.left, plot.top).x - 1;
 	int right = m_coord.ScreenToWorld(plot.right, plot.bottom).x + 1;
@@ -178,7 +269,6 @@ void Renderer::DrawGrid(RECT plot)
 
                 std::wstring text = std::to_wstring(x);
 
-                // убираем лишние нули
                 text.erase(text.find_last_not_of(L'0') + 1);
                 if (text.back() == L'.')
                     text.pop_back();

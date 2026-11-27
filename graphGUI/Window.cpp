@@ -109,11 +109,17 @@ LRESULT Window::HandleMessage(UINT msg, WPARAM wParam, LPARAM lParam)
 	{
 		PAINTSTRUCT ps;
 
+		if (painted) m_controls.SetCompleteState();
+		else {
+			if (iteration != 0) m_controls.SetRunningState();
+			else m_controls.SetIdleState();
+		}
+
 		HDC hdc = BeginPaint(m_hwnd, &ps);
 
 		Renderer renderer(hdc, m_coord);
 
-		renderer.Draw(m_hwnd, m_layout, m_coord);
+		renderer.Draw(m_hwnd, m_layout, m_coord, a, b, e, iteration, painted);
 
 		EndPaint(m_hwnd, &ps);
 
@@ -137,8 +143,31 @@ LRESULT Window::HandleMessage(UINT msg, WPARAM wParam, LPARAM lParam)
 		{
 		case ID_BUTTON_RUN:
 		{
-			double a = m_controls.GetA();
-			double b = m_controls.GetB();
+			a = m_controls.GetA();
+			b = m_controls.GetB();
+			e = m_controls.GetEpsilon();
+			iteration = 1;
+			InvalidateRect(m_hwnd, nullptr, TRUE);
+			return 0;
+		}
+		case ID_BUTTON_NEXT: 
+		{
+			iteration++;
+			InvalidateRect(m_hwnd, nullptr, TRUE);
+			return 0;
+		}
+		case ID_BUTTON_CANCEL: 
+		{
+			iteration = 0;
+			InvalidateRect(m_hwnd, nullptr, TRUE);
+			painted = false;
+			return 0;
+		}
+		case ID_BUTTON_SKIP: 
+		{
+			iteration = 9999;
+			InvalidateRect(m_hwnd, nullptr, TRUE);
+			painted = true;
 			return 0;
 		}
 		}

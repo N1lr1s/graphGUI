@@ -185,3 +185,12 @@ void Controls::SetRunningState()
     EnableWindow(m_buttonSkip, TRUE);
     EnableWindow(m_buttonCancel, TRUE);
 }
+
+void Controls::SetCompleteState()
+{
+    EnableWindow(m_buttonRun, FALSE);
+
+    EnableWindow(m_buttonNext, FALSE);
+    EnableWindow(m_buttonSkip, FALSE);
+    EnableWindow(m_buttonCancel, TRUE);
+}

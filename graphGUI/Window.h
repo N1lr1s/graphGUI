@@ -33,6 +33,15 @@ private:
 
 	CoordinateSystem m_coord;
 
+    double a = 0;
+
+    double b = 3;
+
+    double e = 0.001;
+
+    int iteration = 0;
+
+    bool painted = false;
 
     static LRESULT CALLBACK WindowProc(
         HWND hwnd,

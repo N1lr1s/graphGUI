@@ -10,6 +10,8 @@
 #include <math.h>
 #include <iostream>
 #include <string>
+#include <iomanip>
+#include <sstream>
 
 class Renderer
 {
@@ -21,8 +23,7 @@ public:
     CoordinateSystem& m_coord;
     explicit Renderer(HDC hdc, CoordinateSystem& coord);
 
-    void Draw(HWND hwnd, const Layout& m_layout, CoordinateSystem& m_coord);
-    void DrawGraphic(HWND hwnd, const Layout& m_layout, CoordinateSystem& m_coord);
+    void Draw(HWND hwnd, const Layout& m_layout, CoordinateSystem& m_coord, double a, double b, double e, int& iteration, bool& painted);
     void DrawLine(double x1, double y1, double x2, double y2);
     void BeginClip(const RECT& plot);
     void EndClip();
@@ -34,8 +35,6 @@ public:
 
 private:
 
-    bool isPainted = false;
-
 	HPEN m_pen = nullptr;
 	HPEN m_oldPen = nullptr;
 	HBRUSH m_brush = nullptr;
@@ -43,8 +42,10 @@ private:
 
     void DrawGrid(RECT rc);
     void DrawAxes(RECT rc, RECT plot);
+    void PrintCords(double a, bool left);
     void DrawGraph(RECT rc);
-    void DrawGoldenSection(std::vector<Iteration>& hist);
+    void DrawGoldenSection(std::vector<Iteration>& hist, int iteration, bool painted, RECT plot, RECT status);
+    void DrawStatus(const Iteration& it, const RECT& status, bool paint);
 	void DrawInterface(RECT plot, RECT control, RECT status);
     void DrawGraphInterface(RECT plot);
     void DrawFrame(const RECT& rect);

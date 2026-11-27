@@ -19,6 +19,7 @@ public:
 
     void SetIdleState();
     void SetRunningState();
+    void SetCompleteState();
 
 private:
 
